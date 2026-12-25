@@ -154,6 +154,7 @@ final class Overlay: NSObject {
         follower.size = k; follower.allowSleep = model.naps
         let wasP = follower.pos
         follower.step(dt, m)
+        if script == nil, let c = follower.cue { model.sound(c) }
 
         // Step aside while typing, like the normal pointer does.
         let kc = CGEventSource.counterForEventType(.combinedSessionState, eventType: .keyDown)

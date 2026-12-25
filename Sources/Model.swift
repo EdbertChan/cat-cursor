@@ -3,7 +3,8 @@ import Combine
 import ServiceManagement
 
 final class Model: ObservableObject {
-    private let d = UserDefaults.standard
+    /// Tests set CATCURSOR_DIR and get their own settings, so they never touch the real ones.
+    private let d = ProcessInfo.processInfo.environment["CATCURSOR_DIR"] == nil ? UserDefaults.standard : UserDefaults(suiteName: "local.catcursor.test")!
     private let file = Store.folder.appendingPathComponent("styles.json")
     @Published var custom: [Style] = [] { didSet { scheduleSave() } }
     @Published var selected: String { didSet { d.set(selected, forKey: "selected"); changed() } }
@@ -14,15 +15,18 @@ final class Model: ObservableObject {
     @Published var showDot: Bool { didSet { d.set(showDot, forKey: "showDot") } }
     @Published var hideTyping: Bool { didSet { d.set(hideTyping, forKey: "hideTyping") } }
     @Published var naps: Bool { didSet { d.set(naps, forKey: "naps") } }
+    @Published var sounds: Bool { didSet { d.set(sounds, forKey: "sounds") } }
+    @Published var soundVolume: Double { didSet { d.set(soundVolume, forKey: "soundVolume") } }
     @Published var loginError: String?
     var onToggle: ((Bool) -> Void)?, onStyle: (() -> Void)?
     private var saving: DispatchWorkItem?
 
     init() {
-        d.register(defaults: ["selected": "midnight", "enabled": true, "size": 72, "opacity": 1, "hidePointer": true, "showDot": true, "hideTyping": true, "naps": true])
+        d.register(defaults: ["selected": "midnight", "enabled": true, "size": 72, "opacity": 1, "hidePointer": true, "showDot": true, "hideTyping": true, "naps": true, "sounds": true, "soundVolume": 0.5])
         selected = d.string(forKey: "selected") ?? "midnight"; enabled = d.bool(forKey: "enabled")
         size = d.double(forKey: "size"); opacity = d.double(forKey: "opacity")
         hidePointer = d.bool(forKey: "hidePointer"); showDot = d.bool(forKey: "showDot"); hideTyping = d.bool(forKey: "hideTyping"); naps = d.bool(forKey: "naps")
+        sounds = d.bool(forKey: "sounds"); soundVolume = d.double(forKey: "soundVolume")
         if let x = try? Data(contentsOf: file) {
             if let l = try? JSONDecoder().decode([Style].self, from: x) { custom = l }
             else { try? FileManager.default.copyItem(at: file, to: Store.folder.appendingPathComponent("styles-unreadable-\(Int(Date().timeIntervalSince1970)).json")) }
@@ -57,6 +61,7 @@ final class Model: ObservableObject {
             do { if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } } catch { loginError = error.localizedDescription }
         }
     }
+    func sound(_ a: Act) { if sounds { Sounds.shared.play(a, current.animal, volume: soundVolume) } }
     private func changed() { onStyle?() }
     private func scheduleSave() {
         saving?.cancel(); let w = DispatchWorkItem { [weak self] in self?.save() }; saving = w

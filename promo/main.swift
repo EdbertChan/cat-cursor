@@ -57,7 +57,9 @@ if CommandLine.arguments[1] == "poster" || CommandLine.arguments[1] == "moves" {
 
 let W = Int(CommandLine.arguments[1])!, H = Int(CommandLine.arguments[2])!, fps = 60.0
 let from = CommandLine.arguments.count > 4 ? Double(CommandLine.arguments[4])! : 0, to = CommandLine.arguments.count > 5 ? Double(CommandLine.arguments[5])! : 36
-let stageY = CGFloat(H - 1080) / 2, tall = H > W
+// SHORTS=1 keeps everything clear of the buttons and title that YouTube Shorts draws on top.
+let shorts = ProcessInfo.processInfo.environment["SHORTS"] != nil
+let stageY = CGFloat(H - 1080) / 2 + (shorts ? 110 : 0), tall = H > W
 let shots = (1...4).compactMap { NSImage(contentsOfFile: "\(CommandLine.arguments[3])/ui\($0).png")?.cgImage(forProposedRect: nil, context: nil, hints: nil) }
 let icon = Still.appIcon(style("midnight"), px: 512)!
 
@@ -137,12 +139,13 @@ for n in 0..<Int(to * fps) {
     } else if t < 30 {
         for i in 0..<12 {
             let k = ease((t - 27.4 - Double(i) * 0.05) / 0.3); guard k > 0.02 else { continue }
-            character(c, crew[i], Style.builtins[i], CGPoint(x: 135 + CGFloat(i % 4) * 270, y: 620 - CGFloat(i / 4) * 255), 1.75 * k)
+            let spot = shorts ? CGPoint(x: 175 + CGFloat(i % 3) * 290, y: 745 - CGFloat(i / 3) * 240) : CGPoint(x: 135 + CGFloat(i % 4) * 270, y: 620 - CGFloat(i / 4) * 255)
+            character(c, crew[i], Style.builtins[i], spot, (shorts ? 1.85 : 1.75) * k)
         }
     } else if t < 33.3 {
         let i = min(shots.count - 1, Int((t - 30) / 0.82)), k = ease((t - 30) / 0.4), g = shots[i]
-        let w: CGFloat = 980 + 50 * CGFloat((t - 30) / 3.3), h = w * CGFloat(g.height) / CGFloat(g.width)
-        c.interpolationQuality = .high; c.saveGState(); c.setShadow(offset: CGSize(width: 0, height: -16), blur: 50, color: NSColor(white: 0, alpha: 0.3).cgColor); c.draw(g, in: CGRect(x: 540 - w / 2, y: 445 - h / 2 - 700 * (1 - k), width: w, height: h)); c.restoreGState()
+        let w: CGFloat = (shorts ? 850 : 980) + (shorts ? 30 : 50) * CGFloat((t - 30) / 3.3), mid: CGFloat = shorts ? 485 : 540, h = w * CGFloat(g.height) / CGFloat(g.width)
+        c.interpolationQuality = .high; c.saveGState(); c.setShadow(offset: CGSize(width: 0, height: -16), blur: 50, color: NSColor(white: 0, alpha: 0.3).cgColor); c.draw(g, in: CGRect(x: mid - w / 2, y: (shorts ? 560 : 445) - h / 2 - 700 * (1 - k), width: w, height: h)); c.restoreGState()
     } else {
         let k = ease((t - 33.3) / 0.35), b = 1 + 0.12 * CGFloat(exp(-(t - 33.4) * 6)) * CGFloat(cos((t - 33.4) * 14)), z = 380 * k * b
         c.interpolationQuality = .high; c.draw(icon, in: CGRect(x: 540 - z / 2, y: 690 - z / 2, width: z, height: z))

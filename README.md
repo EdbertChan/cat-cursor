@@ -18,6 +18,8 @@ The app asks for no permissions and never goes online. To turn the cat off, pres
 
 ![Every reaction](docs/reactions.png)
 
+Clicks, scrolling, purring and dizzy falls have soft sound effects, and each animal has its own voice. Turn them on or off in the menu bar menu, or set the volume in the **Cursor** tab.
+
 It also has a ball of yarn you can throw around the screen (in the menu bar menu).
 
 ## 12 characters
@@ -42,6 +44,6 @@ Change the colours, pattern, eyes, ears, tail and accessories, use any emoji or 
 | `Follower.swift` | Reactions to the mouse |
 | `Style.swift` | The built-in characters |
 
-Your own styles are saved in `~/Library/Application Support/Cat Cursor/styles.json`. `CATCURSOR_DIR=$(mktemp -d) "build/Cat Cursor.app/Contents/MacOS/CatCursor" --logictest` runs the checks without moving your pointer. `promo/` draws the video and pictures.
+Your own styles are saved in `~/Library/Application Support/Cat Cursor/styles.json`. `CATCURSOR_DIR=$(mktemp -d) "build/Cat Cursor.app/Contents/MacOS/CatCursor" --logictest` runs the checks without moving your pointer. `promo/` draws the video and pictures, and `promo/sound.py` makes every sound and the music.
 
 Inspired by a "Cat cursor" concept video shared online. All code and drawings here were made from scratch.

@@ -106,7 +106,7 @@ struct Studio: View {
                             Button("Show bones") { stage.bones.toggle() }.buttonStyle(Pill(on: stage.bones)).disabled(model.current.animal == .picture)
                         }
                     }
-                    Flow { ForEach(Act.allCases) { a in Button(a.label) { stage.play(a) }.buttonStyle(Pill(on: stage.act == a)) } }
+                    Flow { ForEach(Act.allCases) { a in Button(a.label) { stage.play(a); model.sound(a) }.buttonStyle(Pill(on: stage.act == a)) } }
                 }.frame(maxWidth: .infinity)
 
                 VStack(spacing: 10) {
@@ -208,6 +208,9 @@ struct CursorSettings: View {
             Toggle("Show a dot where you click", isOn: $model.showDot).disabled(!model.hidePointer)
             Toggle("Step aside while I type", isOn: $model.hideTyping)
             Toggle("Nap when I'm away", isOn: $model.naps)
+            Divider()
+            Toggle("Sound effects", isOn: Binding(get: { model.sounds }, set: { model.sounds = $0; model.sound(.meow) }))
+            HStack { Text("Volume").frame(width: 60, alignment: .leading); Slider(value: $model.soundVolume, in: 0.05...1) { if !$0 { model.sound(.meow) } }.accessibilityLabel("Sound effects volume") }.disabled(!model.sounds)
             Divider()
             Toggle("Open when I log in", isOn: Binding(get: { model.atLogin }, set: { model.atLogin = $0 }))
             if let e = model.loginError { Text(e).font(.system(size: 11)).foregroundStyle(.red) }

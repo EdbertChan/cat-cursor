@@ -19,6 +19,7 @@ final class Follower {
     private(set) var shrink: CGFloat = 1
     private(set) var idle: Double = 0
     private(set) var gap: CGFloat = 0
+    private(set) var cue: Act?            // set for the one frame where a move with a sound begins
     private var last: CGPoint?
     private var wanted: Float = -2.3
     private var downAt: CGPoint?, dragging = false, scrollIdle: Double = 9
@@ -26,7 +27,7 @@ final class Follower {
     private var clock: Double = 0, cooldown: Double = 0, nextStretch = 14.0
 
     func step(_ dt: Double, _ m: MouseSample) {
-        clock += dt; cooldown -= dt
+        clock += dt; cooldown -= dt; cue = nil
         let from = last ?? m.p; last = m.p
         let dx = m.p.x - from.x, moved = hypot(dx, m.p.y - from.y)
         let wasIdle = idle
@@ -85,20 +86,20 @@ final class Follower {
         let moving = unit > 26 || err > 9 * k
         if let s = shake {
             if s == .fall { anim.heading = cos(anim.heading) <= 0 ? -2.75 : -0.4; wanted = anim.heading }
-            anim.play(s, restart: true)
+            anim.play(s, restart: true); cue = s
         }
-        else if m.leftClicks > 0 { anim.play(.leftPaw, restart: true) }
-        else if m.rightClicks > 0 { anim.play(.rightPaw, restart: true) }
-        else if m.otherClicks > 0 { anim.play(.bothPaws, restart: true) }
+        else if m.leftClicks > 0 { anim.play(.leftPaw, restart: true); cue = .leftPaw }
+        else if m.rightClicks > 0 { anim.play(.rightPaw, restart: true); cue = .rightPaw }
+        else if m.otherClicks > 0 { anim.play(.bothPaws, restart: true); cue = .bothPaws }
         else if dragging { anim.play(.drag) }
         else if let v = m.volume {
             anim.loudness = v
             let again = act == .meow
-            anim.play(.meow, restart: true)
+            anim.play(.meow, restart: true); cue = .meow
             if again { anim.step(0.13) }          // already talking: skip the pop-in
         }
         else if act.duration != nil, !anim.finished, !(moving && (act == .stretch || act == .wake) && dist > 70 * k) { }
-        else if scrollIdle < 0.32, abs(m.scroll) > 0 || act == .roll { anim.play(.roll) }
+        else if scrollIdle < 0.32, abs(m.scroll) > 0 || act == .roll { if act != .roll { cue = .roll }; anim.play(.roll) }
         else if moving {
             if act == .sleep, anim.t > 3, dist < 90 * k { anim.play(.wake) }
             else { anim.play(unit > (act == .run ? 190 : 260) ? .run : .walk) }
