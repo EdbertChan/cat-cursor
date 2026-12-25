@@ -151,7 +151,8 @@ final class Overlay: NSObject {
 
         if model.hidePointer, script == nil { if tick % 6 == 0 { SystemPointer.hide() } } else { SystemPointer.show() }
         let k = CGFloat(model.size) / 100
-        follower.size = k; follower.allowSleep = model.naps
+        follower.size = k; follower.allowSleep = model.naps; follower.allowZoomies = model.zoomies
+        follower.roam = NSScreen.screens.first { $0.frame.contains(m.p) }?.frame
         let wasP = follower.pos
         follower.step(dt, m)
         if script == nil, let c = follower.cue { model.sound(c) }

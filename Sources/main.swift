@@ -50,6 +50,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelega
         styles.submenu = sub; m.addItem(styles)
         add(overlay.yarn.present ? "Put the Yarn Away" : "Throw a Ball of Yarn", #selector(yarn))
         m.items.last?.isEnabled = model.enabled
+        add("Zoomies!", #selector(toggleZoomies), model.zoomies)
         add("Sound Effects", #selector(toggleSounds), model.sounds)
         m.addItem(.separator())
         add("Customize…", #selector(openStudio), key: ",")
@@ -57,6 +58,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelega
         m.autoenablesItems = false
     }
     @objc func toggle() { model.enabled.toggle() }
+    @objc func toggleZoomies() { model.zoomies.toggle() }
     @objc func toggleSounds() { model.sounds.toggle(); model.sound(.meow) }
     @objc func pick(_ i: NSMenuItem) { if let s = i.representedObject as? String { model.selected = s } }
     @objc func yarn() { overlay.yarn.present ? overlay.yarn.remove() : overlay.yarn.toss(from: NSEvent.mouseLocation) }

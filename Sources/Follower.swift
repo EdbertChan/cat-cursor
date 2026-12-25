@@ -16,6 +16,7 @@ final class Follower {
     var pos = CGPoint(x: 400, y: 400)
     var size: CGFloat = 1                 // points per rig unit
     var allowSleep = true
+    var allowZoomies = true { didSet { if allowZoomies, !oldValue { nextZoomies = clock } } }   // switched on: they start as soon as the mouse has rested
     private(set) var shrink: CGFloat = 1
     private(set) var idle: Double = 0
     private(set) var gap: CGFloat = 0
@@ -25,6 +26,12 @@ final class Follower {
     private var downAt: CGPoint?, dragging = false, scrollIdle: Double = 9
     private var reversals: [(at: Double, speed: Double)] = [], dirX: CGFloat = 0, runX: CGFloat = 0, runStart: Double = 0
     private var clock: Double = 0, cooldown: Double = 0, nextStretch = 14.0
+    private(set) var zooming = false
+    static let zoomiesEvery = 15.0        // seconds from one start to the next
+    static let zoomiesRest = 10.0         // seconds the mouse must have been still
+    var nextZoomies = Follower.zoomiesEvery   // on the follower's own clock, in seconds
+    var roam: CGRect?                     // zoomies stay inside this
+    private var zoomiesEnd = 0.0, nextDash = 0.0, dashTo = CGPoint.zero
 
     func step(_ dt: Double, _ m: MouseSample) {
         clock += dt; cooldown -= dt; cue = nil
@@ -53,21 +60,34 @@ final class Follower {
             reversals.removeAll(); cooldown = 3
         }
 
+        // Zoomies: once the mouse has rested 10 seconds, every 15 seconds the cat tears around the pointer for a couple of seconds. Using the mouse ends them.
+        let pressed = m.left || m.right || m.other || m.leftClicks + m.rightClicks + m.otherClicks > 0
+        let locked = (act == .fall || act == .purr) && !anim.finished
+        let rested = idle >= Follower.zoomiesRest
+        if zooming { if pressed || !rested || shake != nil || clock >= zoomiesEnd || !allowZoomies { zooming = false } }
+        else if allowZoomies, rested, clock >= nextZoomies, !pressed, shake == nil, !locked { zooming = true; zoomiesEnd = clock + 2.4; nextZoomies = clock + Follower.zoomiesEvery; nextDash = clock }
+        if zooming, clock >= nextDash {
+            nextDash = clock + 0.3
+            let a = CGFloat.random(in: 0..<(2 * .pi)), r = CGFloat.random(in: 150...260) * k
+            dashTo = CGPoint(x: m.p.x + cos(a) * r, y: m.p.y + sin(a) * r * 0.62)
+            if let b = roam?.insetBy(dx: 40 * k, dy: 40 * k), !b.isEmpty { dashTo = CGPoint(x: min(b.maxX, max(b.minX, dashTo.x)), y: min(b.maxY, max(b.minY, dashTo.y))) }
+        }
+        let aim = zooming ? dashTo : m.p
+
         // Where to look and stand: paws just behind the pointer.
         let reach: Float = 33
         func paw(_ h: Float) -> CGPoint { let g = projectGround(cos(h) * reach, sin(h) * reach); return CGPoint(x: CGFloat(g.x) * k, y: CGFloat(g.y) * k - 1) }
-        let to = CGPoint(x: m.p.x - pos.x, y: m.p.y - pos.y), dist = hypot(to.x, to.y)
+        let to = CGPoint(x: aim.x - pos.x, y: aim.y - pos.y), dist = hypot(to.x, to.y)
         if dist > 38 * k { wanted = atan2(Float(to.y) / 0.62, Float(to.x)) }
         else if idle > 0.35, !m.left, act != .fall, act != .purr {
             // Settle facing the viewer, so the body never hides what the pointer is on for long.
             wanted = cos(wanted) <= 0 ? -2.35 : -0.8
         }
-        let locked = (act == .fall || act == .purr) && !anim.finished
         if !locked {
             let turn = wrapAngle(wanted - anim.heading), maxTurn = Float(dt) * 13
             anim.heading = wrapAngle(anim.heading + max(-maxTurn, min(maxTurn, turn * Float(1 - exp(-18 * dt)))))
         }
-        let q = paw(anim.heading), goal = CGPoint(x: m.p.x - q.x, y: m.p.y - q.y)
+        let q = paw(anim.heading), goal = CGPoint(x: aim.x - q.x, y: aim.y - q.y)
         let ex = goal.x - pos.x, ey = goal.y - pos.y, err = hypot(ex, ey)
         gap = dist
         var speed: CGFloat = 0
@@ -92,6 +112,7 @@ final class Follower {
         else if m.rightClicks > 0 { anim.play(.rightPaw, restart: true); cue = .rightPaw }
         else if m.otherClicks > 0 { anim.play(.bothPaws, restart: true); cue = .bothPaws }
         else if dragging { anim.play(.drag) }
+        else if zooming { anim.play(.run) }
         else if let v = m.volume {
             anim.loudness = v
             let again = act == .meow
